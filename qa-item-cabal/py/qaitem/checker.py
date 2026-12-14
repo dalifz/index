@@ -285,7 +285,11 @@ class Checker:
                     # a clean ItemKind (bind / +N / expiry) we just have not seen for this item yet
                     up_name = upgrade_in_name(name) or upgrade_in_name(dname) or 0
                     lib_bound = {kind_fields(k, idx)["bound"] for k in kinds if kind_fields(k, idx)}
-                    if kf["upgrade"] == up_name and (not kf["bound"] or kf["bound"] not in lib_bound):
+                    lib_upgrade = {kind_fields(k, idx)["upgrade"] for k in kinds if kind_fields(k, idx)}
+                    # Dalif 2026-12-14: a +N the library has never seen (Carnelian +18 when it only has
+                    # +10 / +15) is its own item, never "use the ItemKind of another +N"
+                    new_plus = bool(kf["upgrade"]) and kf["upgrade"] not in lib_upgrade
+                    if kf["upgrade"] == up_name and (new_plus or not kf["bound"] or kf["bound"] not in lib_bound):
                         # Dalif 2026-11-13: Trade Yes and Trade No are two different items (same ItemIndex,
                         # different ItemKind); ItemKind = ItemIndex is the tradable one, a named +N is tradable
                         # too -> a version the library does not have yet = a new item to add
