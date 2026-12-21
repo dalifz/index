@@ -102,11 +102,22 @@ def clean_server(v):
     return s if s in SERVERS else None
 
 
-def for_server(items, server):
-    """Library rows that apply to one server: shared rows + rows tagged for it."""
+def _kio(i):
+    return (to_int(i.get("kind")), to_int(i.get("index")), to_int(i.get("option")))
+
+
+def for_server(items, server, extra=None):
+    """Library rows that apply to one server: shared rows + rows tagged for it.
+
+    A row tagged for this server replaces untagged rows with the same Kind / Index / Option
+    (Dalif 2026-12-21: SEA "All in One Fashionista" on 33562102 / 33558006 / 9 next to an untagged
+    "Fashionista Random Box"). extra: rows about to be saved, which count as tagged rows too.
+    """
     if server not in SERVERS:
         return list(items)
-    return [i for i in items if clean_server(i.get("server")) in (None, server)]
+    mine = [i for i in items if clean_server(i.get("server")) in (None, server)]
+    own = {_kio(i) for i in list(mine) + list(extra or []) if clean_server(i.get("server")) == server}
+    return [i for i in mine if clean_server(i.get("server")) == server or _kio(i) not in own]
 
 
 def yn(b):

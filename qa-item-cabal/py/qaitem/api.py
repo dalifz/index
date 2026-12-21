@@ -107,7 +107,7 @@ def validate_item(bundle, raw, original=None):
     # an item for one server is only compared with shared rows and rows of that server
     server = clean_server(raw.get("server"))
     if server:
-        bundle = dict(bundle, items=for_server(bundle.get("items", []), server))
+        bundle = dict(bundle, items=for_server(bundle.get("items", []), server, extra=[raw]))
     if original:
         key = item_identity(original)
         new_index = to_int((raw or {}).get("index"))
