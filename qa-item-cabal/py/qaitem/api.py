@@ -157,6 +157,12 @@ def validate_item(bundle, raw, original=None):
             warnings.append(fd["rule"] + ": " + fd["message"] + " — ถ้าเป็นอีกเลขของไอเทมเดิมที่ใช้ได้ทั้งคู่ บันทึกได้เลย")
             continue
         (errors if fd["severity"] == "error" else warnings).append(fd["rule"] + ": " + fd["message"])
+    # one ItemKind = one product: the deploy check refuses a library where its Trade differs between rows,
+    # so the form must too (Dalif 2026-12-21: a SEA row saved with Trade Yes stopped every later deploy)
+    other_move = {c["itemmove"] for c in db.items if c["kind"] == it["kind"] and c["itemmove"] is not None}
+    if it["itemmove"] is not None and other_move and it["itemmove"] not in other_move:
+        errors.append("Trade ต้องเป็น %s: ItemKind %s ในคลังเป็น Trade %s ทุกแถว (ItemKind เดียวกัน = Trade เดียวกัน)"
+                      % (yn(next(iter(other_move))), it["kind"], yn(next(iter(other_move)))))
     dup = [c for c in db.by_index.get(it["index"], [])
            if c["kind"] == it["kind"] and c["option"] == it["option"] and c["duration"] == it["duration"]
            and name_key(c["name"]) == name_key(it["name"])]

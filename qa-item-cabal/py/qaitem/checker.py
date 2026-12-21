@@ -303,8 +303,26 @@ class Checker:
                           "ไอเทมนี้ในคลังเคยใช้ ItemKind %s แต่เอกสารนี้เป็นแบบ %s ให้ recheck ว่าตั้งใจ"
                           % (" / ".join(map(str, kinds)), describe_kind(kf)))
                 else:
-                    f("KIND", "kind", kind, " / ".join(map(str, kinds)),
-                      "ItemKind ของ ItemIndex %s ในฐานข้อมูลคือ %s" % (idx, " / ".join(map(str, kinds))))
+                    # the ItemKind is not this ItemIndex + flags (often copied from the next row). With a +N in
+                    # the name, say the exact ItemKind it should be (Dalif 2026-12-21: Minesta's Chaos Fighter
+                    # Belt +13 had the Sage Belt's 33665323; it should be 33665322)
+                    up_name = upgrade_in_name(name) or upgrade_in_name(dname)
+                    votes = Counter()
+                    if up_name:
+                        for k in kinds:
+                            kk = kind_fields(k, idx)
+                            if kk and (move is None or kk["bound"] == (move is False)) and not kk["expiry"]:
+                                votes[kind_with_upgrade(k, idx, up_name)] += 1
+                    top = votes.most_common(2)
+                    # one answer, or one the library's other +N versions clearly agree on
+                    want = [top[0][0]] if top and (len(top) == 1 or top[0][1] > top[1][1]) else []
+                    if len(want) == 1:
+                        f("KIND", "kind", kind, str(want[0]),
+                          "ItemKind %s ไม่ใช่ของ ItemIndex %s (อาจก๊อปมาจากแถวอื่น) ไอเทมนี้แบบตีบวก +%d Trade %s "
+                          "ต้องเป็น ItemKind %s" % (kind, idx, up_name, yn(move is not False), want[0]))
+                    else:
+                        f("KIND", "kind", kind, " / ".join(map(str, kinds)),
+                          "ItemKind ของ ItemIndex %s ในฐานข้อมูลคือ %s" % (idx, " / ".join(map(str, kinds))))
             # Trade must match the library row with the same ItemKind + ItemIndex + ItemOption
             # (Dalif 2026-11-13; "(ผูกมัด)" in the name does not matter)
             same = {c["itemmove"] for c in cands if c["kind"] == kind and (c["option"] == opt or bead)
